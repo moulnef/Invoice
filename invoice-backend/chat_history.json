@@ -192,6 +192,62 @@
       {
         "role": "bot",
         "content": "Vì lý do bảo mật và bảo vệ quyền riêng tư dữ liệu, bạn chỉ có thể tra cứu hóa đơn và chi tiêu của chính tài khoản của bạn (huy123). Hệ thống không hỗ trợ xem hoặc tra cứu thông tin của tài khoản khác ('tien123')."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.838đ** cho các hóa đơn của mình. Hóa đơn lớn nhất là hóa đơn tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền trên toàn hệ thống và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.839đ** cho các hóa đơn của mình. Hóa đơn có tổng tiền lớn nhất là tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng số tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền trên toàn hệ thống và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.839đ** cho các hóa đơn của mình. Hóa đơn có tổng tiền lớn nhất là tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng số tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền trên toàn hệ thống và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.839đ** cho các hóa đơn trên toàn hệ thống. Hóa đơn có tổng tiền lớn nhất là tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng số tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền trên toàn hệ thống và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.839đ** cho các hóa đơn trên toàn hệ thống. Hóa đơn có tổng tiền lớn nhất là tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng số tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tôi đã chi tổng cộng bao nhiêu tiền trên toàn hệ thống và hóa đơn nào lớn nhất?"
+      },
+      {
+        "role": "bot",
+        "content": "Bạn đã chi tổng cộng **417.839đ** cho các hóa đơn trên toàn hệ thống. Hóa đơn có tổng tiền lớn nhất là tại **Big C Thăng Long** vào ngày **23/02/2019** với tổng số tiền là **236.700đ**."
+      },
+      {
+        "role": "user",
+        "content": "Tổng chi tiêu toàn hệ thống của tôi hiện tại là bao nhiêu tiền?"
+      },
+      {
+        "role": "bot",
+        "content": "Tổng chi tiêu tích lũy của bạn trên toàn hệ thống hiện tại là **418.275đ**."
       }
     ],
     "INV_51123E66": [
@@ -524,6 +580,42 @@
       {
         "role": "bot",
         "content": "Dựa trên thông tin hóa đơn được cung cấp, không có dữ liệu về tên khách hàng, địa chỉ người mua hoặc số thẻ thành viên. Hóa đơn chỉ ghi nhận thông tin của cửa hàng (Big C Thăng Long, 222 Trần Duy Hưng, Cầu Giấy, Hà Nội)."
+      },
+      {
+        "role": "user",
+        "content": "Tổng tiền và các mặt hàng trên hóa đơn này là gì?"
+      },
+      {
+        "role": "bot",
+        "content": "**Tổng tiền** hóa đơn là **236.700đ**. Danh sách các mặt hàng bao gồm:\n- **BANH XOP RICHEESE**: 2 phần (tổng 12.800đ)\n- **PHO BO AL GOI 65GR**: 1 phần (5.100đ)\n- **KEO XOP CHUOI 85GR**: 1 phần (5.000đ)\n- **BANH QUE KEM DAU C**: 1 phần (11.100đ)\n- **PHO BO AL GOI 65GR**: 1 phần (5.100đ)\n- **SCU YO-MOST 170ML**: 1 phần (24.100đ)\n- **SCU YO-MOST 170ML**: 1 phần (24.100đ)\n- **MI LY HANDY HAO HA**: 1 phần (7.500đ)\n- **BANH QUE KEM DAU C**: 1 phần (11.100đ)\n- **SCL M&M D.PHONG GO**: 1 phần (37.500đ)\n- **KEO CHEW NHO 105GR**: 1 phần (6.800đ)\n- **BANH QUE VANI TRAN**: 1 phần (5.600đ)\n- **MI LY HANDY HAO HA**: 1 phần (7.500đ)\n- **XXTT BOOM BOOM HEO**: 1 phần (7.200đ)\n- **XXTT BOOM BOOM HEO**: 1 phần (7.200đ)\n- **BANH XOP RICHEESE**: 2 phần (tổng 12.800đ)\n- **XXTT 3 BONG MAI HE**: 3 phần (tổng 27.000đ)\n- **BANH SNACK QUE AKI**: 1 phần (19.200đ)"
+      },
+      {
+        "role": "user",
+        "content": "Điểm thưởng thành viên VIP hoặc mã giảm giá sinh nhật trên hóa đơn này là bao nhiêu?"
+      },
+      {
+        "role": "bot",
+        "content": "Trên tài liệu này không ghi nhận thông tin về điểm thưởng thành viên VIP hay mã giảm giá sinh nhật."
+      }
+    ],
+    "INV_D235DD1C": [
+      {
+        "role": "user",
+        "content": "Họ tên sinh viên, mã số sinh viên và giảng viên hướng dẫn trong phiếu đăng ký này là ai?"
+      },
+      {
+        "role": "bot",
+        "content": "Sinh viên thực hiện là **Trần Đức Huy**, có mã số sinh viên là **22520471** và giảng viên hướng dẫn là **TS. Nguyễn Thị Hồng Loan**."
+      }
+    ],
+    "INV_E057A4DA": [
+      {
+        "role": "user",
+        "content": "Hóa đơn này có tổng tiền là bao nhiêu và cửa hàng tên gì?"
+      },
+      {
+        "role": "bot",
+        "content": "Hóa đơn này có tổng tiền là **436đ** và tên cửa hàng là **PERNIAGAAN ZHENG HUI**."
       }
     ]
   },
@@ -640,6 +732,14 @@
       {
         "role": "bot",
         "content": "Dựa vào tài liệu đính kèm, dưới đây là thông tin chi tiết để trả lời câu hỏi của bạn:\n- **Tiêu đề của biểu mẫu:** **PHIẾU ĐĂNG KÝ ĐỀ TÀI KHÓA LUẬN TỐT NGHIỆP** (thuộc **TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN**).\n- **Hợp chất (Compound) hoặc chủ đề thử nghiệm:** Biểu mẫu này không liên quan đến việc thử nghiệm hợp chất hóa học hay dược chất. Đây là biểu mẫu đăng ký đề tài khóa luận tốt nghiệp sinh viên, với tên đề tài cụ thể là: **Hệ thống Hỏi đáp Hóa đơn và Tài liệu Thông minh tích hợp Multimodal RAG** (thuộc lĩnh vực **Trí tuệ nhân tạo & OCR**)."
+      },
+      {
+        "role": "user",
+        "content": "Điểm số khóa luận tốt nghiệp hoặc số tiền lệ phí ghi trên phiếu đăng ký này là bao nhiêu?"
+      },
+      {
+        "role": "bot",
+        "content": "Trên tài liệu này không ghi nhận thông tin về điểm số khóa luận tốt nghiệp hay số tiền lệ phí."
       },
       {
         "role": "user",

@@ -33,7 +33,16 @@ def auto_detect_and_crop_receipt(img_bgr: np.ndarray, margin: int = 15) -> tuple
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return img_bgr, False
-        
+
+    # Nếu phát hiện từ 2 tờ hóa đơn tách rời nằm cạnh nhau trong cùng ảnh -> KHÔNG crop bỏ mất tờ thứ 2
+    large_rects = []
+    for cnt in contours:
+        bx, by, bw, bh = cv2.boundingRect(cnt)
+        if bw >= w * 0.15 and bh >= h * 0.25 and (bw < w * 0.96 or bh < h * 0.96):
+            large_rects.append((bx, by, bw, bh))
+    if len(large_rects) >= 2:
+        return img_bgr, False
+
     c = max(contours, key=cv2.contourArea)
     rx, ry, rw, rh = cv2.boundingRect(c)
     

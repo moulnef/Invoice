@@ -263,6 +263,8 @@ C. QUY TẮC KHI CHỨNG TỪ LÀ HÓA ĐƠN MUA HÀNG / BIÊN LAI (chuẩn SROI
 D. ĐẾM SỐ CHỨNG TỪ TRONG ẢNH (detected_invoice_count): Quan sát kỹ toàn bộ bức ảnh và ĐẾM số tờ hóa đơn/biên lai/tài liệu ĐỘC LẬP (tách rời về mặt vật lý, có tiêu đề/tên cửa hàng/tổng tiền riêng) xuất hiện. Trả về "detected_invoice_count": <số nguyên>. Nếu chỉ có 1 chứng từ thì trả về 1.
    sub_invoices (tùy chọn): Nếu có từ 2 chứng từ độc lập trở lên, liệt kê sơ lược mỗi chứng từ ({{"store_name": "...", "total_amount": 0.0}}) vào mảng "sub_invoices". Nếu chỉ có 1 chứng từ thì trả về "sub_invoices": [].
 
+BẮT BUỘC LUÔN trả về MỘT JSON Object duy nhất {{ ... }} (TUYỆT ĐỐI KHÔNG trả về JSON Array [ {{...}}, {{...}} ] ngay cả khi phát hiện từ 2 hóa đơn trở lên; chỉ điền "detected_invoice_count" >= 2 và liệt kê tóm tắt từng hóa đơn vào mảng "sub_invoices").
+
 Chỉ trả về JSON thuần hợp lệ (không giải thích, không bọc trong markdown):
 {{
     "store_name": "Tên cửa hàng hoặc Tiêu đề tài liệu/biểu mẫu",
@@ -302,6 +304,7 @@ def normalize_invoice_extracted_data(parsed_json: dict, raw_text: str) -> dict:
         "phiếu tính tiền", "ma xac thuc", "mã xác thực", "macqt", "lucky"
     }
     current_store = str(parsed_json.get("store_name") or "").strip()
+    parsed_json["store_name"] = current_store
 
     brand_rules = [
         (["phuc long", "phuclong", "pluiclon", "phiuciong", "piiclong", "phdctong", "phuc tog", "phuctog"], "Phúc Long"),
@@ -345,6 +348,8 @@ def normalize_invoice_extracted_data(parsed_json: dict, raw_text: str) -> dict:
             if len(y) == 2:
                 y = ("19" + y) if int(y) >= 50 else ("20" + y)
             parsed_json["date"] = f"{d_i:02d}/{m_i:02d}/{y}"
+        else:
+            parsed_json["date"] = ""
     else:
         date_match = re.match(r"^(\d{1,2})[/\-\.](\d{1,2})[/\-\.](\d{2,4})$", current_date)
         if date_match:
@@ -355,6 +360,8 @@ def normalize_invoice_extracted_data(parsed_json: dict, raw_text: str) -> dict:
             if len(y) == 2:
                 y = ("19" + y) if int(y) >= 50 else ("20" + y)
             parsed_json["date"] = f"{d_i:02d}/{m_i:02d}/{y}"
+        else:
+            parsed_json["date"] = current_date
 
     # 4. Kiểm toán toán học từng dòng hàng (items)
     raw_items = parsed_json.get("items") or []

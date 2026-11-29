@@ -608,9 +608,15 @@ export default function Scan() {
     }
   };
 
-  // Kiểm tra xem có dòng mặt hàng / trường thông tin nào vừa thêm nhưng chưa điền thông tin hay không
+  // Kiểm tra xem có dòng mặt hàng / trường thông tin nào còn thiếu tên hoặc toàn bộ hóa đơn đều 0đ
   const validateIncompleteItems = () => {
     const isDocForm = formData.invoice_type === 'Document/Form';
+    const hasPaidItemOrTotal =
+      (Number(formData.total_amount) || 0) > 0 ||
+      formData.items.some(
+        (it) => (Number(it.unit_price) || 0) > 0 || (Number(it.total_price) || 0) > 0
+      );
+
     for (let i = 0; i < formData.items.length; i++) {
       const it = formData.items[i];
       const parts = getFieldParts(it);
@@ -631,14 +637,22 @@ export default function Scan() {
           showToast(msg, 'error');
           return false;
         }
-        if (uPrice <= 0 && tPrice <= 0) {
-          const msg = `Mặt hàng "${nameStr}" (dòng ${i + 1}) chưa có Đơn giá / Thành tiền. Vui lòng nhập giá tiền!`;
+        if (uPrice < 0 || tPrice < 0) {
+          const msg = `Mặt hàng "${nameStr}" (dòng ${i + 1}) có giá tiền không hợp lệ (< 0).`;
           setError(msg);
           showToast(msg, 'error');
           return false;
         }
       }
     }
+
+    if (!isDocForm && formData.items.length > 0 && !hasPaidItemOrTotal) {
+      const msg = 'Hóa đơn mua hàng chưa có giá tiền nào (> 0đ). Vui lòng nhập giá tiền hoặc chọn phân loại Tài liệu / Biểu mẫu!';
+      setError(msg);
+      showToast(msg, 'error');
+      return false;
+    }
+
     setError('');
     return true;
   };

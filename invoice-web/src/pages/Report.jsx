@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { createReport } from '../services/api';
+import { createReport, getReports } from '../services/api';
 import {
   Flag,
   Receipt,
@@ -11,6 +11,7 @@ import {
   Clock,
   ShieldCheck,
   MessageSquare,
+  ListChecks,
 } from 'lucide-react';
 
 const REPORT_REASONS = [
@@ -37,6 +38,12 @@ const FAQ_ITEMS = [
   },
 ];
 
+const STATUS_META = {
+  new: { label: 'Mới tiếp nhận', bg: '#FEE2E2', color: '#DC2626' },
+  processing: { label: 'Đang xử lý', bg: '#FEF3C7', color: '#D97706' },
+  resolved: { label: 'Đã xử lý', bg: '#D1FAE5', color: '#059669' },
+};
+
 export default function Report() {
   const location = useLocation();
   const passedInvoice = location.state || {};
@@ -46,6 +53,20 @@ export default function Report() {
   const [details, setDetails] = useState('');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [reports, setReports] = useState([]);
+
+  const fetchMyReports = async () => {
+    try {
+      const res = await getReports();
+      setReports(res.data?.data || []);
+    } catch (err) {
+      // Ignore silent load error
+    }
+  };
+
+  useEffect(() => {
+    fetchMyReports();
+  }, []);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -64,6 +85,7 @@ export default function Report() {
       await createReport(invoiceId || 'N/A', reason, details);
       showToast('Đã gửi báo cáo thành công! Cảm ơn phản hồi của bạn.');
       setDetails('');
+      fetchMyReports();
     } catch (err) {
       showToast(err.response?.data?.detail || 'Không thể gửi báo cáo', 'error');
     } finally {
@@ -204,6 +226,70 @@ export default function Report() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Lịch sử báo cáo đã gửi */}
+      <div className="report-card-box" style={{ marginTop: '24px' }}>
+        <div className="profile-card-section-head">
+          <ListChecks size={18} strokeWidth={1.75} style={{ color: 'var(--primary)' }} />
+          <h4>Lịch sử báo cáo của tôi ({reports.length})</h4>
+        </div>
+
+        {reports.length === 0 ? (
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', margin: 0 }}>
+            Bạn chưa gửi báo cáo sự cố nào.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {reports.map((r) => {
+              const st = STATUS_META[r.status] || STATUS_META.new;
+              return (
+                <div
+                  key={r.id}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: '12px',
+                    border: '1px solid var(--border-light)',
+                    background: 'var(--bg-main)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: '16px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: '220px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '13px', color: 'var(--primary)' }}>ERR-{2400 + r.id}</strong>
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        • Chứng từ: <strong>{r.invoice_id || 'Hệ thống'}</strong>
+                      </span>
+                      {r.created_at && (
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>• {r.created_at}</span>
+                      )}
+                    </div>
+                    <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                      {r.description}
+                    </p>
+                  </div>
+                  <span
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      background: st.bg,
+                      color: st.color,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {st.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

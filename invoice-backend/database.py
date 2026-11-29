@@ -1,4 +1,8 @@
 import weaviate
+try:
+    from weaviate.gql.get import HybridFusion
+except ImportError:
+    HybridFusion = None
 import os
 
 # Lấy URL từ biến môi trường (nếu chạy Docker), ngược lại fallback về localhost (nếu chạy code chay)
@@ -254,63 +258,203 @@ def get_invoice_by_id(invoice_id: str, user_id: int = 0):
     return None    
 
 # ==========================================
-# --- NÂNG CẤP ĐỢT 9: TỐI ƯU KHOẢNG CÁCH VECTOR (DISTANCE THRESHOLD) ---
+# --- NÂNG CẤP: HYBRID VECTOR SEARCH (BM25 + DENSE VECTOR) ---
 # ==========================================
 
-def search_relevant_items(question: str, invoice_id: str, limit: int = 25, max_distance: float = 0.75, user_id: int = None):
-    """Đợt 7 & 9: Vector Search Chunk con với ngưỡng khoảng cách lọc nhiễu"""
-    try:
-        where_filter = {
-            "path": ["invoice_id_ref"],
-            "operator": "Equal",
-            "valueString": invoice_id
+def _filter_hybrid_results(items: list, min_score: float = 0.0, keep_min_if_nonempty: int = 0) -> list:
+    """Lọc kết quả Hybrid Search theo ngưỡng score (relativeScoreFusion), tránh rỗng trên tập dữ liệu nhỏ."""
+    if not items:
+        return []
+    if min_score <= 0.0:
+        return items
+    # Nếu là kết quả fallback nearText (không có _additional.score) thì giữ nguyên vì Weaviate đã lọc theo distance
+    if not any("score" in (item.get("_additional") or {}) for item in items):
+        return items
+
+    filtered = []
+    for item in items:
+        add_info = item.get("_additional") or {}
+        try:
+            score = float(add_info.get("score", 0.0) or 0.0)
+        except (ValueError, TypeError):
+            score = 0.0
+        if score >= min_score:
+            filtered.append(item)
+
+    if not filtered and keep_min_if_nonempty > 0:
+        return items[:keep_min_if_nonempty]
+    return filtered
+
+
+def _execute_hybrid_query(
+    class_name: str,
+    fields: list,
+    query_text: str,
+    properties: list,
+    where_filter: dict,
+    limit: int,
+    alpha: float = 0.5,
+    fallback_fields: list = None,
+    fallback_properties: list = None,
+    near_text_distance: float = 0.75,
+) -> list:
+    """Thực thi Hybrid Search (BM25 + Dense Vector) trên Weaviate kèm retry schema cũ và fallback nearText."""
+    q_str = str(query_text or "").strip()
+    if not q_str:
+        return []
+
+    def _run_hybrid(sel_fields, sel_props):
+        hybrid_kwargs = {
+            "query": q_str,
+            "alpha": float(alpha),
+            "properties": sel_props,
         }
-        if user_id is not None:
-            where_filter = {
-                "operator": "And",
-                "operands": [
-                    where_filter,
-                    {"path": ["user_id"], "operator": "Equal", "valueNumber": int(user_id)}
-                ]
-            }
-        result = client.query.get(
-            "InvoiceItem", ["item_name", "quantity", "unit_price", "total_price"]
-        ).with_near_text({
-            "concepts": [question],
-            "distance": max_distance
-        }).with_where(where_filter).with_limit(limit).do()
-        
-        return result.get("data", {}).get("Get", {}).get("InvoiceItem", [])
-    except Exception as e:
+        if HybridFusion is not None:
+            hybrid_kwargs["fusion_type"] = HybridFusion.RELATIVE_SCORE
+
+        q = (
+            client.query.get(class_name, sel_fields)
+            .with_hybrid(**hybrid_kwargs)
+            .with_additional(["score"])
+        )
+        if where_filter:
+            q = q.with_where(where_filter)
+        return q.with_limit(limit).do()
+
+    try:
+        result = _run_hybrid(fields, properties)
+        if result and result.get("errors") and (fallback_fields or fallback_properties):
+            result = _run_hybrid(fallback_fields or fields, fallback_properties or properties)
+
+        items = (result or {}).get("data", {}).get("Get", {}).get(class_name)
+        if items is not None:
+            return items or []
+    except Exception:
+        pass
+
+    # Fallback an toàn về pure vector search nếu Weaviate node cũ hoặc module hybrid gặp sự cố
+    try:
+        q_fb = client.query.get(class_name, fallback_fields or fields).with_near_text({
+            "concepts": [q_str],
+            "distance": near_text_distance,
+        })
+        if where_filter:
+            q_fb = q_fb.with_where(where_filter)
+        fb_res = q_fb.with_limit(limit).do()
+        return (fb_res or {}).get("data", {}).get("Get", {}).get(class_name, []) or []
+    except Exception:
         return []
 
-def global_search_invoices(search_query: str, limit: int = 15, max_distance: float = 0.7, user_id: int = 0):
-    """Đợt 8 & 9: Tìm kiếm hóa đơn bằng Query Expansion + Ngưỡng khoảng cách"""
-    try:
-        result = client.query.get(
-            "Invoice", ["invoice_id", "store_name", "store_address", "date", "total_amount", "image_path", "raw_text"]
-        ).with_near_text({
-            "concepts": [search_query],
-            "distance": max_distance
-        }).with_where({"path": ["user_id"], "operator": "Equal", "valueNumber": user_id}).with_limit(limit).do()
-        return result.get("data", {}).get("Get", {}).get("Invoice", [])
-    except Exception as e:
-        pass
-        return []
 
-def global_search_items(search_query: str, limit: int = 30, max_distance: float = 0.7, user_id: int = 0):
-    """Đợt 8 & 9: Tìm kiếm món hàng bằng Query Expansion + Ngưỡng khoảng cách"""
-    try:
-        result = client.query.get(
-            "InvoiceItem", ["item_name", "quantity", "total_price", "invoice_id_ref"]
-        ).with_near_text({
-            "concepts": [search_query],
-            "distance": max_distance
-        }).with_where({"path": ["user_id"], "operator": "Equal", "valueNumber": user_id}).with_limit(limit).do()
-        return result.get("data", {}).get("Get", {}).get("InvoiceItem", [])
-    except Exception as e:
-        pass
-        return []
+def search_relevant_items(
+    question: str,
+    invoice_id: str,
+    limit: int = 25,
+    max_distance: float = 0.75,
+    user_id: int = None,
+    alpha: float = 0.5,
+    min_score: float = 0.0,
+):
+    """Hybrid Vector Search (BM25 + Dense Vector) trên Chunk con InvoiceItem."""
+    where_filter = {
+        "path": ["invoice_id_ref"],
+        "operator": "Equal",
+        "valueString": invoice_id,
+    }
+    if user_id is not None:
+        where_filter = {
+            "operator": "And",
+            "operands": [
+                where_filter,
+                {"path": ["user_id"], "operator": "Equal", "valueNumber": int(user_id)},
+            ],
+        }
+
+    items = _execute_hybrid_query(
+        class_name="InvoiceItem",
+        fields=["item_name", "unit", "quantity", "unit_price", "total_price"],
+        query_text=question,
+        properties=["item_name", "unit"],
+        where_filter=where_filter,
+        limit=limit,
+        alpha=alpha,
+        fallback_fields=["item_name", "quantity", "unit_price", "total_price"],
+        fallback_properties=["item_name"],
+        near_text_distance=max_distance,
+    )
+    return _filter_hybrid_results(items, min_score=min_score, keep_min_if_nonempty=3)
+
+
+def global_search_invoices(
+    search_query: str,
+    limit: int = 15,
+    max_distance: float = 0.7,
+    user_id: int = 0,
+    alpha: float = 0.5,
+    min_score: float = 0.15,
+):
+    """Tìm kiếm hóa đơn/tài liệu toàn hệ thống bằng Hybrid Vector Search (BM25 + Dense Vector)."""
+    where_filter = {
+        "operator": "And",
+        "operands": [
+            {"path": ["user_id"], "operator": "Equal", "valueNumber": int(user_id)},
+            {"path": ["is_deleted"], "operator": "NotEqual", "valueBoolean": True},
+        ],
+    }
+
+    invoices = _execute_hybrid_query(
+        class_name="Invoice",
+        fields=[
+            "invoice_id",
+            "store_name",
+            "store_address",
+            "date",
+            "invoice_type",
+            "total_amount",
+            "tax_amount",
+            "image_path",
+            "raw_text",
+        ],
+        query_text=search_query,
+        properties=["store_name", "store_address", "date", "invoice_type", "raw_text"],
+        where_filter=where_filter,
+        limit=limit,
+        alpha=alpha,
+        fallback_fields=["invoice_id", "store_name", "store_address", "date", "total_amount", "image_path", "raw_text"],
+        fallback_properties=["store_name", "store_address", "raw_text"],
+        near_text_distance=max_distance,
+    )
+    return _filter_hybrid_results(invoices, min_score=min_score, keep_min_if_nonempty=3)
+
+
+def global_search_items(
+    search_query: str,
+    limit: int = 30,
+    max_distance: float = 0.7,
+    user_id: int = 0,
+    alpha: float = 0.5,
+    min_score: float = 0.15,
+):
+    """Tìm kiếm món hàng/trường dữ liệu toàn hệ thống bằng Hybrid Vector Search (BM25 + Dense Vector)."""
+    where_filter = {
+        "path": ["user_id"],
+        "operator": "Equal",
+        "valueNumber": int(user_id),
+    }
+
+    items = _execute_hybrid_query(
+        class_name="InvoiceItem",
+        fields=["item_name", "unit", "quantity", "unit_price", "total_price", "invoice_id_ref"],
+        query_text=search_query,
+        properties=["item_name", "unit"],
+        where_filter=where_filter,
+        limit=limit,
+        alpha=alpha,
+        fallback_fields=["item_name", "quantity", "total_price", "invoice_id_ref"],
+        fallback_properties=["item_name"],
+        near_text_distance=max_distance,
+    )
+    return _filter_hybrid_results(items, min_score=min_score, keep_min_if_nonempty=5)
 
 def get_all_active_items_for_user(user_id: int = 0):
     """Lấy danh sách tất cả món hàng từ các hóa đơn chưa bị xóa của user"""

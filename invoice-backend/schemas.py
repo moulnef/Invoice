@@ -11,15 +11,15 @@ class InvoiceItem(BaseModel):
 class InvoiceData(BaseModel):
     invoice_id: str
     ocr_confidence: Optional[float] = 0.95
-    store_name: str
-    store_address: Optional[str] = None
-    date: str
+    store_name: Optional[str] = ""
+    store_address: Optional[str] = ""
+    date: Optional[str] = ""
     invoice_type: Optional[str] = "Other"
     subtotal: Optional[float] = 0.0
-    total_amount: float
+    total_amount: Optional[float] = 0.0
     tax_amount: Optional[float] = 0.0
-    items: List[InvoiceItem]
-    raw_text: str
+    items: List[InvoiceItem] = []
+    raw_text: Optional[str] = ""
     image_path: Optional[str] = None
     is_submitted: Optional[bool] = False
     delete_reason: Optional[str] = ""
